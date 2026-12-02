@@ -4,4 +4,7 @@
     <string name="title_activity_main">Beam Roller</string>
     <string name="package_name">io.github.jianfengmi.beamroller</string>
     <string name="custom_url_scheme">io.github.jianfengmi.beamroller</string>
+    <!-- Play Console > Play Games Services > Configuration: the numeric project ID.
+         Leave it as SET_ME and the app runs without leaderboards. -->
+    <string name="game_services_project_id" translatable="false">SET_ME</string>
 </resources>

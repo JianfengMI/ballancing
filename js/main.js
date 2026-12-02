@@ -11,6 +11,7 @@ import { GhostRecorder, loadGhost, saveGhost, ghostAt } from './ghost.js';
 import { Score, fmtScore } from './score.js';
 import { dailyLevel, todayKey, dayNumber, daysBetween } from './daily.js';
 import { PathGuide } from './pathguide.js';
+import { hasLeaderboards, initLeaderboards, submitRun, syncRecords, openLeaderboards } from './leaderboards.js';
 
 const STEP = 1 / 240;
 // The camera always looks "north" (-Z) and never rotates, so screen-up / tilt-away
@@ -732,6 +733,7 @@ function win() {
     }
   } else {
     save.best[lv.id] = rec;
+    submitRun(lv.id, { time: runTime, score: score.total });
     save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, levelIndex + 2));
   }
   persist();
@@ -834,6 +836,16 @@ capApp?.addListener('backButton', () => {
   else if (state === 'menu') capApp.exitApp();
   else pause();
 });
+// Play Games leaderboards (Android app only).
+if (hasLeaderboards()) {
+  initLeaderboards().then((s) => {
+    show('btn-leaderboards', !!s.available); // hidden until Play Games is configured
+    if (s.authenticated) syncRecords(save.best);
+  });
+  $('btn-leaderboards').addEventListener('click', async () => {
+    if (!(await openLeaderboards(save.best))) toast('Could not open Play Games leaderboards', 2200);
+  });
+}
 const landscapeMobile =window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 520px)');
 landscapeMobile.addEventListener?.('change', (e) => { if (e.matches) pause(); });
 
