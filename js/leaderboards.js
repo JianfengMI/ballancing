@@ -6,15 +6,15 @@
 //   time boards:  Score formatting "Time (milliseconds)", Ordering "Smaller is better"
 //   score boards: Score formatting "Numeric", Ordering "Larger is better"
 export const BOARDS = {
-  'first-roll':     { time: '', score: '' },
-  'narrow-path':    { time: '', score: '' },
-  'launch-pad':     { time: '', score: '' },
-  'on-the-rails':   { time: '', score: '' },
-  'crumble-bridge': { time: '', score: '' },
-  'leap-of-faith':  { time: '', score: '' },
-  'sweepers':       { time: '', score: '' },
-  'moving-parts':   { time: '', score: '' },
-  'grand-tour':     { time: '', score: '' },
+  'first-roll':     { time: 'CgkI7NzUnLwTEAIQAQ', score: 'CgkI7NzUnLwTEAIQAg' },
+  'narrow-path':    { time: 'CgkI7NzUnLwTEAIQAw', score: 'CgkI7NzUnLwTEAIQCw' },
+  'launch-pad':     { time: 'CgkI7NzUnLwTEAIQBA', score: 'CgkI7NzUnLwTEAIQDA' },
+  'on-the-rails':   { time: 'CgkI7NzUnLwTEAIQBQ', score: 'CgkI7NzUnLwTEAIQDQ' },
+  'crumble-bridge': { time: 'CgkI7NzUnLwTEAIQBg', score: 'CgkI7NzUnLwTEAIQDg' },
+  'leap-of-faith':  { time: 'CgkI7NzUnLwTEAIQBw', score: 'CgkI7NzUnLwTEAIQDw' },
+  'sweepers':       { time: 'CgkI7NzUnLwTEAIQCA', score: 'CgkI7NzUnLwTEAIQEA' },
+  'moving-parts':   { time: 'CgkI7NzUnLwTEAIQCQ', score: 'CgkI7NzUnLwTEAIQEQ' },
+  'grand-tour':     { time: 'CgkI7NzUnLwTEAIQCg', score: 'CgkI7NzUnLwTEAIQEg' },
 };
 
 const plugin = () => window.Capacitor?.Plugins?.PlayGames;
