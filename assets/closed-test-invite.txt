@@ -1,0 +1,54 @@
+CLOSED TEST INVITE (Beam Roller)
+Fill in the two links before sending:
+  [GROUP LINK]  = the Google Group's join page
+  [OPT-IN LINK] = Play Console > Test and release > Closed testing > Testers > "Join on Android" link
+
+==============================================================
+SHORT VERSION (chat / WhatsApp / text message)
+==============================================================
+
+Hi! I made a mobile game called Beam Roller: you tilt your phone to roll a ball along floating beams. Before it can go on Google Play, Google needs 12+ people to test it for 14 days. Could you help? It's free and takes 2 minutes to set up (Android only):
+
+1. Join this group with the Google account you use on your phone: [GROUP LINK]
+2. Open this link and tap "Become a tester": [OPT-IN LINK]
+3. Install Beam Roller from the Play Store link on that page.
+
+Please keep it installed for at least 14 days and play a few times. Thank you!
+
+==============================================================
+LONGER VERSION (email / group post)
+==============================================================
+
+Subject: Help me test my game, Beam Roller (Android, 2 minutes to set up)
+
+Hi,
+
+I've built a small mobile game called Beam Roller. You tilt your phone to roll a ball along narrow beams floating in the sky, grab gems, and race the clock. There are levels with different balls (wood, rock, iron, paper), a daily challenge, and ghost runs to race against your best time.
+
+Before I can publish it on Google Play, Google requires at least 12 testers to stay signed up for 14 days in a row. I'd be very grateful if you could be one of them.
+
+WHAT YOU NEED
+- An Android phone or tablet (sorry, no iPhone)
+- The Google account you use for the Play Store on that device
+
+HOW TO JOIN
+1. Join the tester group with that Google account: [GROUP LINK]
+   (Click "Join group". You won't get spam; it's only used to give you access.)
+2. Open the test page and tap "Become a tester": [OPT-IN LINK]
+   (If it says the page isn't found, wait a few minutes after joining the group and try again.)
+3. On the same page, tap the link to download Beam Roller from Google Play and install it.
+
+WHAT I ASK
+- Keep the app installed and stay in the test for at least 14 days. Please don't leave the test early, or the 14-day count may start over.
+- Play it a few times over those two weeks. Even a couple of minutes now and then helps.
+- Tell me anything that's confusing, too hard, too easy or broken. You can reply to this email or use "Send private feedback" on the app's Play Store page.
+
+The game is free, has no ads during the test, and doesn't collect personal data beyond what Google Play itself handles. Privacy policy: https://jianfengmi.github.io/ballancing/privacy.html
+
+Thanks a lot for helping!
+
+==============================================================
+REMINDER (send around day 7)
+==============================================================
+
+Hi! Quick reminder: thanks for testing Beam Roller! We're halfway through the 14 days. Please keep the app installed and stay in the test until [END DATE]. If you've found anything odd, I'd love to hear about it. Have you beaten the daily challenge yet? 🙂
