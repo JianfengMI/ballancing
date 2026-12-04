@@ -14,12 +14,18 @@ function softDot() {
   return new THREE.CanvasTexture(c);
 }
 
-/** Small pooled particle system (sparkles, dust, confetti, speed trail). */
+/**
+ * Small pooled particle system (sparkles, dust, confetti, speed trail).
+ * Additive (default): particles glow and fade to black. With additive: false they keep their
+ * true colour over any background (used by ball trails) and fade out by transparency.
+ */
 export class Particles {
-  constructor(scene, max = 500) {
+  constructor(scene, max = 500, { additive = true } = {}) {
     this.max = max;
+    this.additive = additive;
+    this.cs = additive ? 3 : 4;   // colour components per particle (RGB, or RGBA to fade by alpha)
     this.pos = new Float32Array(max * 3);
-    this.col = new Float32Array(max * 3);
+    this.col = new Float32Array(max * this.cs);
     this.vel = new Float32Array(max * 3);
     this.base = new Float32Array(max * 3);
     this.life = new Float32Array(max);
@@ -30,11 +36,11 @@ export class Particles {
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.col, this.cs));
     this.geo = geo;
     const mat = new THREE.PointsMaterial({
       size: 0.22, map: softDot(), vertexColors: true, transparent: true, depthWrite: false,
-      blending: THREE.AdditiveBlending, sizeAttenuation: true,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true,
     });
     this.points = new THREE.Points(geo, mat);
     this.points.frustumCulled = false;
@@ -66,15 +72,23 @@ export class Particles {
       if (this.life[i] <= 0) continue;
       this.life[i] -= dt;
       const j = i * 3;
-      if (this.life[i] <= 0) { this.pos[j + 1] = -9999; this.col[j] = this.col[j + 1] = this.col[j + 2] = 0; continue; }
+      const k = i * this.cs;
+      if (this.life[i] <= 0) { this.pos[j + 1] = -9999; this.col.fill(0, k, k + this.cs); continue; }
       this.vel[j + 1] -= this.grav[i] * dt;
       this.pos[j] += this.vel[j] * dt;
       this.pos[j + 1] += this.vel[j + 1] * dt;
       this.pos[j + 2] += this.vel[j + 2] * dt;
       const f = this.life[i] / this.maxLife[i];
-      this.col[j] = this.base[j] * f;
-      this.col[j + 1] = this.base[j + 1] * f;
-      this.col[j + 2] = this.base[j + 2] * f;
+      if (this.additive) {
+        this.col[k] = this.base[j] * f;
+        this.col[k + 1] = this.base[j + 1] * f;
+        this.col[k + 2] = this.base[j + 2] * f;
+      } else {
+        this.col[k] = this.base[j];
+        this.col[k + 1] = this.base[j + 1];
+        this.col[k + 2] = this.base[j + 2];
+        this.col[k + 3] = f;
+      }
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.color.needsUpdate = true;

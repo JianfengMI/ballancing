@@ -22,6 +22,12 @@ export function dayNumber(key) {
 /** Whole days from key a to key b. */
 export function daysBetween(a, b) { return dayNumber(b) - dayNumber(a); }
 
+/** The day key n days after `key` (negative n goes back). */
+export function addDays(key, n) {
+  const [y, m, d] = key.split('-').map(Number);
+  return todayKey(new Date(y, m - 1, d + n));
+}
+
 function hash(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }

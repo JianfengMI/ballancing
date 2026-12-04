@@ -40,6 +40,7 @@
       <p class="sub">Keep the ball on the beams. Collect gems, beat the clock.</p>
       <div id="total-stars"></div>
       <button id="daily-btn" class="daily-btn"></button>
+      <button id="btn-streak-save" class="ghost small hidden"></button>
       <button id="btn-leaderboards" class="ghost small hidden">&#127942; Leaderboards</button>
       <div id="level-list"></div>
       <div class="control-row">
@@ -55,6 +56,10 @@
           <button id="guide-on" class="seg">On</button>
           <button id="guide-off" class="seg">Off</button>
         </div>
+      </div>
+      <div class="trail-row">
+        <span>Ball trail</span>
+        <div id="trail-list"></div>
       </div>
       <div id="control-row" class="control-row hidden">
         <span>Control</span>
@@ -81,6 +86,7 @@
       <h2>Paused</h2>
       <button id="btn-resume">Resume</button>
       <button id="btn-restart" class="ghost">Restart level</button>
+      <button id="btn-pro-pause" class="ghost hidden">Watch a pro run &nbsp;&#9654; Ad</button>
       <button id="btn-pause-calib" class="ghost">Recalibrate tilt</button>
       <button id="btn-menu" class="ghost">Menu</button>
     </div>
@@ -95,7 +101,26 @@
       <button id="btn-next">Next level</button>
       <button id="btn-share" class="hidden">Share result</button>
       <button id="btn-retry" class="ghost">Play again</button>
+      <button id="btn-pro-win" class="ghost hidden">Watch a pro run &nbsp;&#9654; Ad</button>
       <button id="btn-win-menu" class="ghost">Menu</button>
+    </div>
+  </div>
+
+  <div id="ad" class="screen hidden">
+    <div class="panel">
+      <div id="ad-ask">
+        <h2 id="ad-title"></h2>
+        <p id="ad-text" class="hint"></p>
+        <div class="ad-buttons">
+          <button id="ad-watch">&#9654; Watch ad</button>
+          <button id="ad-cancel" class="ghost">No thanks</button>
+        </div>
+      </div>
+      <div id="ad-play" class="hidden">
+        <p class="ad-label">Ad placeholder</p>
+        <p class="hint">A real ad will play here once AdMob is set up.</p>
+        <div id="ad-count"></div>
+      </div>
     </div>
   </div>
 

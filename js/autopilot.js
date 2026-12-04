@@ -91,9 +91,10 @@ const angle = (a, b) => {
 
 /**
  * Runs `def` (a level definition with build + ball) and returns
- * { finished, time, falls, gems, totalGems }.
+ * { finished, time, falls, gems, totalGems }. `onFrame(runTime, pos)` is called after
+ * every frame's physics (used to record pro runs).
  */
-export function autopilot(def, { maxTime = 120, maxFalls = 6, cautious = 1, style = 'pursuit', log = null } = {}) {
+export function autopilot(def, { maxTime = 120, maxFalls = 6, cautious = 1, style = 'pursuit', log = null, onFrame = null } = {}) {
   const track = new TrackBuilder();
   def.build(track);
   const mat = MATERIALS[def.ball] || MATERIALS.wood;
@@ -160,6 +161,7 @@ export function autopilot(def, { maxTime = 120, maxFalls = 6, cautious = 1, styl
     accum += FRAME;
     while (accum >= STEP) { ball.step(STEP, world, solids); accum -= STEP; }
     surfaceEffects(ball, solids, FRAME);
+    if (onFrame) onFrame(runTime, ball.pos);
 
     for (const g of gems) if (!g.taken && g.p.distanceTo(ball.pos) <= GEM_RADIUS) g.taken = true;
     for (let i = cp + 1; i < track.checkpoints.length; i++) {
@@ -188,12 +190,14 @@ const STYLES = [
 
 /**
  * Tries a few driving styles; returns the best run (finished beats not, then fewest
- * falls, then fastest). Stops early once a clean, all-gems run is found.
+ * falls, then fastest), with the style that drove it in `style`. Stops early once a
+ * clean, all-gems run is found.
  */
 export function bestRun(def, opts = {}) {
   let best = null;
   for (const st of STYLES) {
     const r = autopilot(def, { ...opts, ...st });
+    r.style = st;
     const key = (x) => [x.finished ? 0 : 1, x.falls, x.totalGems - x.gems, x.time];
     if (!best || cmp(key(r), key(best)) < 0) best = r;
     if (r.finished && r.falls === 0 && r.gems === r.totalGems) break;

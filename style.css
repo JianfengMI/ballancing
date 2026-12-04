@@ -258,3 +258,24 @@ button.small { padding: 8px 12px; font-size: 14px; align-self: center; }
 .daily-title .mat { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 4px; }
 .daily-status { grid-area: status; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .daily-streak { grid-area: streak; font-weight: 700; font-size: 18px; }
+
+/* ---- trails ---- */
+.trail-row { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; color: var(--muted); text-align: left; }
+#trail-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.trail-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 10px; font-size: 13px;
+  background: transparent; border: 1px solid var(--border); border-radius: 999px;
+}
+.trail-chip.on { background: var(--accent); border-color: var(--accent); }
+.trail-chip.locked { color: var(--muted); }
+.trail-icon { font-size: 15px; }
+.trail-lock { font-size: 11px; color: #ffd34d; margin-left: 2px; }
+
+/* ---- rewarded ad ---- */
+#ad { background: rgba(11, 16, 32, 0.85); }
+#ad-ask, #ad-play { display: flex; flex-direction: column; gap: 10px; }
+.ad-buttons { display: flex; flex-direction: column; gap: 8px; }
+.ad-label { margin: 0; font-weight: 700; font-size: 20px; }
+#ad-count { font-size: 56px; font-weight: 800; color: #ffd34d; font-variant-numeric: tabular-nums; }
+#btn-streak-save { border-color: rgba(255, 140, 26, 0.6); }

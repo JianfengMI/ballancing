@@ -9,9 +9,12 @@ import { Particles } from './particles.js';
 import { MATERIALS, ballLook } from './materials.js';
 import { GhostRecorder, loadGhost, saveGhost, ghostAt } from './ghost.js';
 import { Score, fmtScore } from './score.js';
-import { dailyLevel, todayKey, dayNumber, daysBetween } from './daily.js';
+import { dailyLevel, todayKey, dayNumber, daysBetween, addDays } from './daily.js';
 import { PathGuide } from './pathguide.js';
 import { hasLeaderboards, initLeaderboards, submitRun, syncRecords, openLeaderboards } from './leaderboards.js';
+import { offerRewarded } from './ads.js';
+import { proRun } from './prorun.js';
+import { TRAILS, TrailEmitter } from './trails.js';
 
 const STEP = 1 / 240;
 // The camera always looks "north" (-Z) and never rotates, so screen-up / tilt-away
@@ -29,10 +32,11 @@ const isTouch = window.matchMedia('(pointer: coarse)').matches;
 const SAVE_KEY = 'beamroller.v2';
 // best[id] = { time, stars, medal, score, splits }
 // daily = today's challenge: { key, tries, result (official = first finish), rec (best run today) }
-// streak = { last: day key of the last official daily result, count }
+// streak = { last: day key of the last official daily result, count, saved: day key the streak was last saved by an ad }
+// trail = chosen cosmetic trail; trails = ids unlocked by watching an ad
 const DEFAULT_SAVE = {
   unlocked: 1, best: {}, control: 'tilt', sens: 'normal', muted: false, ghost: true, guide: true,
-  daily: null, streak: { last: null, count: 0 },
+  daily: null, streak: { last: null, count: 0 }, trail: 'none', trails: [],
 };
 function loadSave() {
   try {
@@ -120,8 +124,12 @@ const sfx = new Sfx();
 sfx.muted = !!save.muted;
 const fx = new Particles(scene);
 const guide = new PathGuide(scene);
+// trails get their own particles, drawn in their true colours (additive glow turns orange pink over the blue beams)
+const trailFx = new Particles(scene, 200, { additive: false });
+const trail = new TrailEmitter(trailFx);
+trail.set(save.trail);
 
-let state = 'menu'; // menu | countdown | playing | falling | paused | won
+let state = 'menu'; // menu | countdown | playing | falling | paused | won | demo (pro run replay)
 let pausedFrom = 'playing';
 let levelIndex = 0;
 let level = null;
@@ -144,6 +152,7 @@ let lastDelta = null;       // last split vs best (seconds; negative = ahead)
 let menuAngle = 0;
 let mat = MATERIALS.wood;
 let wakeLock = null;
+let demo = null;            // the pro run being replayed ({ hz, time, p, t0 }), in state 'demo'
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();
 
@@ -158,6 +167,33 @@ function record() { return def.daily ? dailyState().rec : save.best[def.id]; }
 function streakCount() {
   const s = save.streak;
   return s.last && daysBetween(s.last, todayKey()) <= 1 ? s.count : 0;
+}
+/**
+ * A streak that broke by missing exactly one day can be saved by watching an ad, before
+ * today's daily is played, at most once a week. Returns the streak length on offer, or 0.
+ */
+const STREAK_SAVE_EVERY = 7;
+function streakToSave() {
+  const s = save.streak;
+  const today = todayKey();
+  if (!s.last || s.count < 2 || daysBetween(s.last, today) !== 2) return 0;
+  if (s.saved && daysBetween(s.saved, today) < STREAK_SAVE_EVERY) return 0;
+  return s.count;
+}
+async function saveStreak() {
+  const n = streakToSave();
+  if (!n) return;
+  const ok = await offerRewarded({
+    title: `Save your ${n}-day streak`,
+    text: 'You missed yesterday’s daily challenge. Watch a short ad to keep your streak going, then play today’s.',
+  });
+  if (!ok || streakToSave() !== n) return;
+  const today = todayKey();
+  save.streak.last = addDays(today, -1);   // as if yesterday was played
+  save.streak.saved = today;
+  persist();
+  renderMenu();
+  toast(`🔥 ${n}-day streak saved!`, 2000);
 }
 
 /** Loads a level by campaign index, or a level definition (the daily). */
@@ -190,6 +226,7 @@ function loadLevel(which) {
 }
 
 function resetRun() {
+  demo = null;
   cpIndex = -1;
   simTime = 0;
   accum = 0;
@@ -205,6 +242,7 @@ function resetRun() {
   for (const m of level.checkpointMarkers) { m.material.color.set(0x40e0d0); m.material.emissive.set(0x1a8a80); }
   for (const g of level.gems) { g.taken = false; g.mesh.visible = true; }
   fx.clear();
+  trailFx.clear();
   respawn(true);
   updateHud();
 }
@@ -307,25 +345,9 @@ function update(dt) {
   // blue path ahead of the ball: where speed + tilt are taking it
   guide.update(dt, ball, world, mat.accel, save.guide && state === 'playing');
 
-  // crumble tiles: shake while about to drop, then fall away
-  for (const s of level.crumbles) {
-    if (s.crumbleT === null) continue;
-    s.mesh.position.copy(s.center);
-    if (!s.disabled) {
-      const k = 0.03 + s.crumbleT * 0.06;
-      s.mesh.position.x += (Math.random() - 0.5) * k;
-      s.mesh.position.z += (Math.random() - 0.5) * k;
-    } else if (s.center.y < level.minY - 25) s.mesh.visible = false;
-  }
-
-  // visual rolling
-  const speed = Math.hypot(ball.vel.x, ball.vel.z);
-  if (ball.grounded && speed > 1e-3) {
-    _axis.set(ball.vel.z, 0, -ball.vel.x).normalize();
-    ballMesh.quaternion.premultiply(_q.setFromAxisAngle(_axis, (speed * dt) / BALL_R));
-  }
-  ballMesh.position.copy(ball.pos);
-  sfx.roll(speed, ball.grounded && state !== 'falling');
+  animateCrumbles();
+  const speed = rollBall(dt);
+  if (state === 'playing') trail.update(dt, ball.pos, speed);
 
   // feedback: landings, sweeper hits, speed trail
   if (ball.impact > 3.5) {
@@ -355,37 +377,16 @@ function update(dt) {
     runTime += dt;
     recorder.sample(runTime, ball.pos);
 
-    for (const g of level.gems) {
-      if (g.taken || g.pos.distanceTo(ball.pos) > GEM_RADIUS) continue;
-      g.taken = true;
-      g.mesh.visible = false;
-      gemsTaken++;
-      // pitch climbs while the chain is alive
-      sfx.gem(score.live(runTime) ? score.chain : 0);
-      scoreEvent('gem');
-      vibrate(10);
-      fx.emit(g.pos, { count: 14, colors: [0xffd34d, 0xfff3b0, 0xffa94d], speed: 2.2, up: 2.5, life: 0.6 });
-    }
-
-    const cps = level.track.checkpoints;
-    for (let i = cpIndex + 1; i < cps.length; i++) {
-      const p = cps[i].pos;
-      if (Math.hypot(ball.pos.x - p.x, ball.pos.z - p.z) < 1.4 && Math.abs(ball.pos.y - p.y) < 1.5) {
-        cpIndex = i;
-        const ring = level.checkpointMarkers[i];
-        ring.material.color.set(0xffd166);
-        ring.material.emissive.set(0x7a5a00);
-        sfx.checkpoint(); vibrate(20);
-        fx.emit(ring.position, { count: 30, color: 0x40e0d0, speed: 3, up: 2, life: 0.8 });
-        scoreEvent('checkpoint');
-        // split vs your best run
-        splits[i] = runTime;
-        const bestSplit = record()?.splits?.[i];
-        if (bestSplit != null) {
-          lastDelta = runTime - bestSplit;
-          toast(`Checkpoint  ${fmtDelta(lastDelta)}`, 1500);
-        } else toast('Checkpoint!');
-      }
+    collectGems();
+    for (const i of passCheckpoints()) {
+      scoreEvent('checkpoint');
+      // split vs your best run
+      splits[i] = runTime;
+      const bestSplit = record()?.splits?.[i];
+      if (bestSplit != null) {
+        lastDelta = runTime - bestSplit;
+        toast(`Checkpoint  ${fmtDelta(lastDelta)}`, 1500);
+      } else toast('Checkpoint!');
     }
     if (ball.ground && ball.ground.kind === 'goal') win();
     else if (ball.pos.y < level.minY - 6) {
@@ -418,6 +419,136 @@ function update(dt) {
       state = 'playing';
     }
   }
+}
+
+/** Crumble tiles: shake while about to drop, then fall away. */
+function animateCrumbles() {
+  for (const s of level.crumbles) {
+    if (s.crumbleT === null) continue;
+    s.mesh.position.copy(s.center);
+    if (!s.disabled) {
+      const k = 0.03 + s.crumbleT * 0.06;
+      s.mesh.position.x += (Math.random() - 0.5) * k;
+      s.mesh.position.z += (Math.random() - 0.5) * k;
+    } else if (s.center.y < level.minY - 25) s.mesh.visible = false;
+  }
+}
+
+/** Turns the ball mesh as it rolls and plays the rolling sound. Returns the ground speed. */
+function rollBall(dt) {
+  const speed = Math.hypot(ball.vel.x, ball.vel.z);
+  if (ball.grounded && speed > 1e-3) {
+    _axis.set(ball.vel.z, 0, -ball.vel.x).normalize();
+    ballMesh.quaternion.premultiply(_q.setFromAxisAngle(_axis, (speed * dt) / BALL_R));
+  }
+  ballMesh.position.copy(ball.pos);
+  sfx.roll(speed, ball.grounded && state !== 'falling');
+  return speed;
+}
+
+function collectGems() {
+  for (const g of level.gems) {
+    if (g.taken || g.pos.distanceTo(ball.pos) > GEM_RADIUS) continue;
+    g.taken = true;
+    g.mesh.visible = false;
+    gemsTaken++;
+    // pitch climbs while the chain is alive
+    sfx.gem(score.live(runTime) ? score.chain : 0);
+    scoreEvent('gem');
+    vibrate(10);
+    fx.emit(g.pos, { count: 14, colors: [0xffd34d, 0xfff3b0, 0xffa94d], speed: 2.2, up: 2.5, life: 0.6 });
+  }
+}
+
+/** Lights up checkpoints the ball reaches; returns their indices. */
+function passCheckpoints() {
+  const passed = [];
+  const cps = level.track.checkpoints;
+  for (let i = cpIndex + 1; i < cps.length; i++) {
+    const p = cps[i].pos;
+    if (Math.hypot(ball.pos.x - p.x, ball.pos.z - p.z) < 1.4 && Math.abs(ball.pos.y - p.y) < 1.5) {
+      cpIndex = i;
+      const ring = level.checkpointMarkers[i];
+      ring.material.color.set(0xffd166);
+      ring.material.emissive.set(0x7a5a00);
+      sfx.checkpoint(); vibrate(20);
+      fx.emit(ring.position, { count: 30, color: 0x40e0d0, speed: 3, up: 2, life: 0.8 });
+      passed.push(i);
+    }
+  }
+  return passed;
+}
+
+// ---------- pro run (replay) ----------
+const _prev = new THREE.Vector3();
+const _local = new THREE.Vector3();
+
+/** The surface right under the ball, if it is resting on one (used by the replay, which has no physics). */
+function groundUnder(p) {
+  for (const s of level.track.solids) {
+    if (s.disabled) continue;
+    _local.subVectors(p, s.center).applyQuaternion(s.inv);
+    if (Math.abs(_local.x) <= s.half.x && Math.abs(_local.z) <= s.half.z &&
+        _local.y >= s.half.y - 0.05 && _local.y <= s.half.y + BALL_R + 0.12) return s;
+  }
+  return null;
+}
+
+/** One frame of the pro run: the ball follows the recording; the track reacts as in a real run. */
+function updateDemo(dt) {
+  runTime += dt;
+  simTime = demo.t0 + runTime;
+  for (const s of level.movers) s.update(simTime);
+  _prev.copy(ball.pos);
+  ghostAt(demo, runTime, ball.pos);
+  ball.vel.subVectors(ball.pos, _prev).divideScalar(Math.max(dt, 1e-4));
+  ball.ground = groundUnder(ball.pos);
+  ball.grounded = !!ball.ground;
+  for (const ev of surfaceEffects(ball, level.track.solids, dt)) handleEvent(ev);
+  animateCrumbles();
+  const speed = rollBall(dt);
+  trail.update(dt, ball.pos, speed);
+  collectGems();
+  passCheckpoints();
+  updateHud();
+  if (runTime >= demo.time) endDemo();
+}
+
+/** Shows the pro run for the current level after a rewarded ad. */
+async function watchProRun() {
+  const run = proRun(def);
+  if (!run) return;
+  const ok = await offerRewarded({
+    title: 'Watch a pro run',
+    text: 'Watch a short ad to see a fast, clean run of this level, then try it yourself.',
+  });
+  if (!ok) return;
+  show('pause', false);
+  show('win', false);
+  show('hud', true);
+  resetRun();
+  demo = run;
+  state = 'demo';
+  input.enabled = false;
+  input.reset();
+  guide.hide();
+  toast('▶ Pro run', 1600);
+}
+
+function endDemo() {
+  const t = demo.time;
+  sfx.roll(0, false);
+  sfx.checkpoint();
+  fx.emit(ball.pos, { count: 50, colors: [0xffd34d, 0x67e8f9, 0xb084ff], speed: 4, up: 5, life: 1.2, gravity: 9 });
+  toast(`Pro run ${fmt(t)} · your turn!`, 2200);
+  resetRun();
+  beginCountdown();
+}
+
+/** Pro runs are offered on campaign levels, and on the daily once its official result is in. */
+function proRunOffered() {
+  if (def.daily && !dailyState().result) return false;
+  return !!proRun(def);
 }
 
 // ---------- UI ----------
@@ -454,7 +585,7 @@ function pulseScore() {
 }
 
 function updateHud() {
-  $('hud-level').textContent = `${def.daily ? def.name : `${levelIndex + 1}. ${def.name}`} · ${mat.icon} ${mat.name}`;
+  $('hud-level').textContent = `${demo ? '▶ Pro run · ' : ''}${def.daily ? def.name : `${levelIndex + 1}. ${def.name}`} · ${mat.icon} ${mat.name}`;
   $('hud-time').textContent = fmt(runTime);
   $('hud-falls').textContent = falls;
   $('hud-gems').textContent = `${gemsTaken}/${level.gems.length}`;
@@ -489,6 +620,7 @@ function renderMenu() {
   });
   $('total-stars').textContent = `★ ${total} / ${LEVELS.length * 3}  ·  ${MEDAL} ${medals} / ${LEVELS.length}`;
   renderDailyCard();
+  renderTrails();
   $('ghost-on').classList.toggle('on', !!save.ghost);
   $('ghost-off').classList.toggle('on', !save.ghost);
   $('guide-on').classList.toggle('on', !!save.guide);
@@ -521,10 +653,42 @@ function renderDailyCard() {
   else if (d.result) status = `✓ ${fmt(d.result.time)} · ${fmtScore(d.result.score)} pts${d.result.medal ? ` · ${MEDAL}` : ''}`;
   else status = d.tries ? `${d.tries} ${d.tries === 1 ? 'try' : 'tries'} so far · first finish counts` : 'Your first finish counts!';
   $('daily-btn').disabled = !lv;
+  const saveable = lv ? streakToSave() : 0;
+  show('btn-streak-save', !!saveable);
+  if (saveable) $('btn-streak-save').textContent = `🔥 Save your ${saveable}-day streak  ▶ Ad`;
   $('daily-btn').innerHTML =
     `<span class="daily-title">Daily challenge #${dayNumber(key)} <span class="mat">${m.icon} ${m.name}</span></span>` +
     `<span class="daily-status">${status}</span>` +
     (streak ? `<span class="daily-streak" title="Days in a row">🔥 ${streak}</span>` : '');
+}
+
+function renderTrails() {
+  const row = $('trail-list');
+  row.innerHTML = '';
+  for (const t of TRAILS) {
+    const unlocked = t.id === 'none' || save.trails.includes(t.id);
+    const b = document.createElement('button');
+    b.className = 'trail-chip' + (save.trail === t.id ? ' on' : '') + (unlocked ? '' : ' locked');
+    b.title = unlocked ? t.name : `${t.name}: watch an ad to unlock`;
+    b.innerHTML = `<span class="trail-icon">${t.icon}</span>${t.name}${unlocked ? '' : '<span class="trail-lock">▶ Ad</span>'}`;
+    b.addEventListener('click', () => pickTrail(t));
+    row.appendChild(b);
+  }
+}
+async function pickTrail(t) {
+  if (t.id !== 'none' && !save.trails.includes(t.id)) {
+    const ok = await offerRewarded({
+      title: `Unlock the ${t.name} trail ${t.icon}`,
+      text: 'Watch a short ad to unlock this trail for good. Trails only change how your ball looks.',
+    });
+    if (!ok) return;
+    save.trails.push(t.id);
+    toast(`${t.icon} ${t.name} trail unlocked!`, 1800);
+  }
+  save.trail = t.id;
+  trail.set(t.id);
+  persist();
+  renderTrails();
 }
 
 function setControl(mode) {
@@ -547,6 +711,7 @@ function setGuide(on) {
 $('guide-on').addEventListener('click', () => setGuide(true));
 $('guide-off').addEventListener('click', () => setGuide(false));
 $('daily-btn').addEventListener('click', () => startDaily());
+$('btn-streak-save').addEventListener('click', saveStreak);
 $('ctl-tilt').addEventListener('click', () => setControl('tilt'));
 $('ctl-touch').addEventListener('click', () => setControl('touch'));
 document.querySelectorAll('[data-sens]').forEach((b) => b.addEventListener('click', () => {
@@ -767,26 +932,30 @@ function win() {
   }
   show('btn-next', !last && !lv.daily);
   show('btn-share', !!lv.daily);
+  show('btn-pro-win', proRunOffered());
   show('hud', false);
   setTimeout(() => { if (state === 'won') show('win', true); }, 350);
 }
 
 function pause() {
-  if (state !== 'playing' && state !== 'falling' && state !== 'countdown') return;
+  if (state !== 'playing' && state !== 'falling' && state !== 'countdown' && state !== 'demo') return;
   pausedFrom = state;
   state = 'paused';
   input.enabled = false;
   input.reset();
   sfx.roll(0, false);
+  show('btn-pro-pause', pausedFrom !== 'demo' && proRunOffered());
+  $('btn-restart').textContent = pausedFrom === 'demo' ? 'Stop and play' : 'Restart level';
   show('pause', true);
 }
 function resume() {
   show('pause', false);
-  input.enabled = true;
-  state = pausedFrom === 'countdown' ? 'countdown' : 'playing';
+  input.enabled = pausedFrom !== 'demo';
+  state = pausedFrom === 'falling' ? 'playing' : pausedFrom;
 }
 function toMenu() {
   state = 'menu';
+  demo = null;
   input.enabled = false;
   input.reset();
   sfx.roll(0, false);
@@ -811,6 +980,8 @@ $('btn-menu').addEventListener('click', toMenu);
 $('btn-next').addEventListener('click', () => startLevel(levelIndex + 1));
 $('btn-retry').addEventListener('click', () => (def.daily ? startDaily() : startLevel(levelIndex)));
 $('btn-share').addEventListener('click', shareDaily);
+$('btn-pro-pause').addEventListener('click', watchProRun);
+$('btn-pro-win').addEventListener('click', watchProRun);
 $('btn-win-menu').addEventListener('click', toMenu);
 $('btn-calib').addEventListener('click', () => { input.calibrate(); toast('Recalibrated'); });
 $('btn-pause-calib').addEventListener('click', () => { input.calibrate(); toast('Recalibrated'); });
@@ -870,12 +1041,14 @@ function frame(now) {
   clock += dt;
 
   if (state === 'playing' || state === 'falling' || state === 'countdown') update(dt);
+  else if (state === 'demo') updateDemo(dt);
   else if (state === 'menu' || state === 'won') {
     simTime += dt;
     for (const s of level.movers) s.update(simTime);
   }
   updateCamera(dt);
   fx.update(dt);
+  trailFx.update(dt);
 
   for (const m of level.checkpointMarkers) m.rotation.y += dt * 1.2;
   if (level.goalMarker) level.goalMarker.rotation.y += dt * 0.8;
@@ -898,7 +1071,16 @@ function frame(now) {
 
 // Test hook (only with ?debug in the URL): lets automated checks reach the results screen.
 if (new URLSearchParams(location.search).has('debug')) {
-  window.__beam = { win: () => win(), collectAll: () => { for (const g of level.gems) { g.taken = true; g.mesh.visible = false; } gemsTaken = level.gems.length; } };
+  window.__beam = {
+    win: () => win(),
+    collectAll: () => { for (const g of level.gems) { g.taken = true; g.mesh.visible = false; } gemsTaken = level.gems.length; },
+    state: () => state,
+    // Your best run of a level, as a pro run for RECORDED in prorun.js (the movers' clock offset is the countdown).
+    exportGhost: (id = def.id) => {
+      const g = loadGhost(id);
+      return g ? JSON.stringify({ hz: g.hz, time: Math.round(g.time * 100) / 100, t0: COUNTDOWN, p: g.p }) : null;
+    },
+  };
 }
 
 loadLevel(Math.min(save.unlocked, LEVELS.length) - 1);
