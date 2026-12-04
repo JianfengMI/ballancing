@@ -12,7 +12,7 @@ import { Score, fmtScore } from './score.js';
 import { dailyLevel, todayKey, dayNumber, daysBetween, addDays } from './daily.js';
 import { PathGuide } from './pathguide.js';
 import { hasLeaderboards, initLeaderboards, submitRun, syncRecords, openLeaderboards } from './leaderboards.js';
-import { offerRewarded } from './ads.js';
+import { offerRewarded, initAds, showPrivacyOptions } from './ads.js';
 import { proRun } from './prorun.js';
 import { TRAILS, TrailEmitter } from './trails.js';
 
@@ -183,7 +183,8 @@ function streakToSave() {
 async function saveStreak() {
   const n = streakToSave();
   if (!n) return;
-  const ok = await offerRewarded({
+  const { ok } = await offerRewarded({
+    placement: 'streak',
     title: `Save your ${n}-day streak`,
     text: 'You missed yesterday’s daily challenge. Watch a short ad to keep your streak going, then play today’s.',
   });
@@ -518,7 +519,8 @@ function updateDemo(dt) {
 async function watchProRun() {
   const run = proRun(def);
   if (!run) return;
-  const ok = await offerRewarded({
+  const { ok } = await offerRewarded({
+    placement: 'prorun',
     title: 'Watch a pro run',
     text: 'Watch a short ad to see a fast, clean run of this level, then try it yourself.',
   });
@@ -677,7 +679,8 @@ function renderTrails() {
 }
 async function pickTrail(t) {
   if (t.id !== 'none' && !save.trails.includes(t.id)) {
-    const ok = await offerRewarded({
+    const { ok } = await offerRewarded({
+      placement: 'trail',
       title: `Unlock the ${t.name} trail ${t.icon}`,
       text: 'Watch a short ad to unlock this trail for good. Trails only change how your ball looks.',
     });
@@ -1007,6 +1010,9 @@ capApp?.addListener('backButton', () => {
   else if (state === 'menu') capApp.exitApp();
   else pause();
 });
+// Ads (AdMob in the Android app; asks for consent where required).
+initAds().then(({ privacyOptions }) => show('btn-privacy', privacyOptions));
+$('btn-privacy').addEventListener('click', showPrivacyOptions);
 // Play Games leaderboards (Android app only).
 if (hasLeaderboards()) {
   initLeaderboards().then((s) => {
