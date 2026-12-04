@@ -7,7 +7,6 @@
     <!-- Play Console > Play Games Services > Configuration: the numeric project ID.
          Leave it as SET_ME and the app runs without leaderboards. -->
     <string name="game_services_project_id" translatable="false">669001264748</string>
-    <!-- AdMob > Apps > App settings: the App ID (with a ~). This one is Google's sample ID,
-         which only serves test ads: replace it with Beam Roller's own before release. -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob > Apps > App settings: Beam Roller's App ID (with a ~). Ads stay test-only while TEST_ADS is true in js/ads.js. -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-4310547088135595~8167927641</string>
 </resources>

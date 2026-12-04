@@ -14,9 +14,9 @@
 const TEST_ADS = true;
 // One rewarded ad unit per reward, so AdMob reports show which ones players use.
 const AD_UNITS = {
-  streak: '',   // ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
-  prorun: '',
-  trail: '',
+  streak: 'ca-app-pub-4310547088135595/1027804229',
+  prorun: 'ca-app-pub-4310547088135595/9527889584',
+  trail: 'ca-app-pub-4310547088135595/5270301561',
 };
 const LOAD_TIMEOUT_MS = 10000;
 const PLACEHOLDER_SECONDS = 3;
