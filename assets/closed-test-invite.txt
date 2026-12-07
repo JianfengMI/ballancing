@@ -1,7 +1,8 @@
 CLOSED TEST INVITE (Beam Roller)
-Fill in the two links before sending:
-  [GROUP LINK]  = the Google Group's join page
-  [OPT-IN LINK] = Play Console > Test and release > Closed testing > Testers > "Join on Android" link
+Links:
+  Group: https://groups.google.com/g/beam-roller-testers
+  Opt-in (web): https://play.google.com/apps/testing/io.github.jianfengmi.beamroller
+  Play Store (Android): https://play.google.com/store/apps/details?id=io.github.jianfengmi.beamroller
 
 ==============================================================
 SHORT VERSION (chat / WhatsApp / text message)
@@ -9,9 +10,9 @@ SHORT VERSION (chat / WhatsApp / text message)
 
 Hi! I made a mobile game called Beam Roller: you tilt your phone to roll a ball along floating beams. Before it can go on Google Play, Google needs 12+ people to test it for 14 days. Could you help? It's free and takes 2 minutes to set up (Android only):
 
-1. Join this group with the Google account you use on your phone: [GROUP LINK]
-2. Open this link and tap "Become a tester": [OPT-IN LINK]
-3. Install Beam Roller from the Play Store link on that page.
+1. Join this group with the Google account you use on your phone: https://groups.google.com/g/beam-roller-testers
+2. Open this link and tap "Become a tester": https://play.google.com/apps/testing/io.github.jianfengmi.beamroller
+3. Install Beam Roller from Google Play: https://play.google.com/store/apps/details?id=io.github.jianfengmi.beamroller
 
 Please keep it installed for at least 14 days and play a few times. Thank you!
 
@@ -32,11 +33,12 @@ WHAT YOU NEED
 - The Google account you use for the Play Store on that device
 
 HOW TO JOIN
-1. Join the tester group with that Google account: [GROUP LINK]
+1. Join the tester group with that Google account: https://groups.google.com/g/beam-roller-testers
    (Click "Join group". You won't get spam; it's only used to give you access.)
-2. Open the test page and tap "Become a tester": [OPT-IN LINK]
+2. Open the test page and tap "Become a tester": https://play.google.com/apps/testing/io.github.jianfengmi.beamroller
    (If it says the page isn't found, wait a few minutes after joining the group and try again.)
-3. On the same page, tap the link to download Beam Roller from Google Play and install it.
+3. Install Beam Roller from Google Play: https://play.google.com/store/apps/details?id=io.github.jianfengmi.beamroller
+   (This link only works after steps 1 and 2.)
 
 WHAT I ASK
 - Keep the app installed and stay in the test for at least 14 days. Please don't leave the test early, or the 14-day count may start over.
