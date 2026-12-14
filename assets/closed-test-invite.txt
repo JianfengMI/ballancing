@@ -45,7 +45,7 @@ WHAT I ASK
 - Play it a few times over those two weeks. Even a couple of minutes now and then helps.
 - Tell me anything that's confusing, too hard, too easy or broken. You can reply to this email or use "Send private feedback" on the app's Play Store page.
 
-The game is free, has no ads during the test, and doesn't collect personal data beyond what Google Play itself handles. Privacy policy: https://jianfengmi.github.io/ballancing/privacy.html
+The game is free. Watching an ad is always optional and only unlocks extras (a pro run, a streak saver, ball trails). During the test these are Google's test ads, safe to tap. Ads are served by Google AdMob, which asks for consent where required. Privacy policy: https://jianfengmi.github.io/ballancing/privacy.html
 
 Thanks a lot for helping!
 
