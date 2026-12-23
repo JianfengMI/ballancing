@@ -19,6 +19,8 @@ export const BOARDS = {
 
 const plugin = () => window.Capacitor?.Plugins?.PlayGames;
 let status = { available: false, authenticated: false };
+const SEND_WAIT_MS = 3000;      // longest wait for scores to arrive before the boards open
+const sending = new Set();      // score submissions still on their way
 
 /** True inside the Android app (whether or not the player is signed in). */
 export function hasLeaderboards() {
@@ -40,7 +42,10 @@ export async function submitRun(levelId, { time, score }) {
   const jobs = [];
   if (ids.time && time > 0) jobs.push(p.submitScore({ leaderboardId: ids.time, score: Math.round(time * 1000) }));
   if (ids.score && score > 0) jobs.push(p.submitScore({ leaderboardId: ids.score, score: Math.round(score) }));
-  await Promise.allSettled(jobs);
+  const all = Promise.allSettled(jobs);   // failures are logged by the native plugin
+  sending.add(all);
+  await all;
+  sending.delete(all);
 }
 
 /** Submits every saved record (covers runs finished before signing in). */
@@ -56,6 +61,10 @@ export async function openLeaderboards(best) {
     try { status.authenticated = !!(await p.signIn()).authenticated; } catch { return false; }
     if (!status.authenticated) return false;
     syncRecords(best);
+  }
+  // let scores on their way arrive first, so the boards show them
+  if (sending.size) {
+    await Promise.race([Promise.all(sending), new Promise((r) => setTimeout(r, SEND_WAIT_MS))]);
   }
   try { await p.showLeaderboard({}); return true; } catch { return false; }
 }

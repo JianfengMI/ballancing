@@ -11,7 +11,7 @@
 // ---- AdMob settings ----
 // TEST_ADS: true serves Google's test ads only (safe to tap). Set false for the release
 // that goes to real players, after the real ad unit IDs below are filled in.
-const TEST_ADS = false;
+const TEST_ADS = true;
 // One rewarded ad unit per reward, so AdMob reports show which ones players use.
 const AD_UNITS = {
   streak: 'ca-app-pub-4310547088135595/1027804229',
@@ -80,8 +80,9 @@ function showAd() {
     const finish = (ok) => {
       if (finished) return;
       finished = true;
-      for (const h of handles) h.then((x) => x.remove());
-      resolve(ok);
+      resolve(ok);   // first, so a cleanup problem can never cost the player the reward
+      // Capacitor's injected bridge returns the handle itself; @capacitor/core returns a promise of it
+      for (const h of handles) Promise.resolve(h).then((x) => x.remove()).catch(() => {});
     };
     handles.push(AdMob.addListener('onRewardedVideoAdReward', () => { earned = true; }));
     handles.push(AdMob.addListener('onRewardedVideoAdDismissed', () => finish(earned)));

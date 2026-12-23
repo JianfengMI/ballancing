@@ -1,6 +1,7 @@
 package io.github.jianfengmi.beamroller;
 
 import android.content.Intent;
+import android.util.Log;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -64,7 +65,10 @@ public class PlayGamesPlugin extends Plugin {
         PlayGames.getLeaderboardsClient(getActivity())
             .submitScoreImmediate(id, Math.round(score))
             .addOnSuccessListener(result -> call.resolve())
-            .addOnFailureListener(e -> call.reject(e.getMessage()));
+            .addOnFailureListener(e -> {
+                Log.w("BeamRoller", "Score not submitted to " + id, e);
+                call.reject(e.getMessage());
+            });
     }
 
     /** { leaderboardId? }: opens one leaderboard, or the list of all of them. */
