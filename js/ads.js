@@ -11,7 +11,7 @@
 // ---- AdMob settings ----
 // TEST_ADS: true serves Google's test ads only (safe to tap). Set false for the release
 // that goes to real players, after the real ad unit IDs below are filled in.
-const TEST_ADS = true;
+const TEST_ADS = false;
 // One rewarded ad unit per reward, so AdMob reports show which ones players use.
 const AD_UNITS = {
   streak: 'ca-app-pub-4310547088135595/1027804229',
